@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync Relay Notes with configured destinations
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.config/omarchy/plugins/lfs.relay-notes/sync.py
+TimeoutStartSec=120
+UMask=0077
+StandardOutput=null
+NoNewPrivileges=yes
