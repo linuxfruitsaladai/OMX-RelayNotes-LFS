@@ -111,6 +111,12 @@ call() {
   if [[ $(jq -r '.ok' <<<"$answer") != true ]]; then
     die "$(jq -r '.message // .error // "the request was refused"' <<<"$answer")"
   fi
+  case $method in
+    add|update|remove)
+      jq -e '.persisted == true' >/dev/null <<<"$answer" ||
+        die "storage did not confirm the write; check the board before retrying"
+      ;;
+  esac
   printf '%s\n' "$answer"
 }
 
@@ -277,8 +283,11 @@ cmd_edit() {
   answer=$(call read "$(by_id "$1")")
   id=$(jq -r '.note.id' <<<"$answer")
   updated=$(jq -r '.note.updated' <<<"$answer")
-  # mktemp makes the file readable by its owner only.
-  work=$(mktemp "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/$NAME-XXXXXX.md")
+  # Keep rejected edits across shell restarts and logouts.
+  local recovery=${XDG_STATE_HOME:-$HOME/.local/state}/$NAME/recovery
+  (umask 077 && mkdir -p -- "$recovery") || die "cannot create recovery folder"
+  [[ -d $recovery && ! -L $recovery && -O $recovery ]] || die "unsafe recovery folder"
+  work=$(mktemp "$recovery/edit-XXXXXXXXXX.md")
   jq -j '.note.body' <<<"$answer" >"$work"
   local before
   before=$(cat "$work")

@@ -25,7 +25,7 @@ Store {
   // plugin's own panel and nothing else.
   property var shell: null
 
-  readonly property string version: "1.1.0"
+  readonly property string version: "1.1.1"
 
   function answer(value) { return JSON.stringify(value) }
   function refuse(error, message) { return JSON.stringify({ ok: false, error: error, message: message }) }
@@ -107,6 +107,14 @@ Store {
     })
   }
 
+  function commit(before, after, mode) {
+    if (!commitNote(before, after))
+      return refuse("storage", storageError || "Note save was not confirmed. Check disk space and permissions.")
+    var note = after || before
+    if (after && (mode === "write" || mode === "preview")) reveal(note.id, mode)
+    return answer({ ok: true, persisted: true, id: note.id, note: note })
+  }
+
   // ShellIpc, so omarchy-shell reaches this over the shell's own socket.
   property ShellIpc ipc: ShellIpc {
     // The target is the plugin's id: namespaced like the plugin, so it cannot
@@ -155,10 +163,7 @@ Store {
         }
         var bad = store.invalid(data)
         if (bad) return bad
-        var note = store.addNote({ body: data.body, color: data.color, pin: data.pin === true, size: data.size, focus: false })
-        if (!note) return store.refuse("storage", store.storageError)
-        if (data.open === "write" || data.open === "preview") store.reveal(note.id, data.open)
-        return store.answer({ ok: true, id: note.id, note: note })
+        return store.commit(null, store.makeNote(data), data.open)
       })
     }
 
@@ -179,12 +184,14 @@ Store {
         }
         var bad = store.invalid(data)
         if (bad) return bad
-        if (data.body !== undefined) store.setBody(id, data.body)
-        if (data.color !== undefined) store.setColor(id, data.color)
-        if (data.size !== undefined) store.setSize(id, data.size)
-        if (data.pin !== undefined) store.setPinned(id, data.pin === true)
-        if (data.open === "write" || data.open === "preview") store.reveal(id, data.open)
-        return store.answer({ ok: true, id: id, note: store.get(id) })
+        var next = Object.assign({}, found.note)
+        if (data.body !== undefined) next.body = Markdown.normalize(data.body)
+        if (data.color !== undefined) next.color = data.color
+        if (data.size !== undefined) next.size = data.size
+        if (data.pin !== undefined) next.pinned = data.pin === true
+        if (["body", "color", "size", "pinned"].some(k => next[k] !== found.note[k]))
+          next.updated = Math.max(Date.now(), found.note.updated + 1)
+        return store.commit(found.note, next, data.open)
       })
     }
 
@@ -193,8 +200,7 @@ Store {
       return store.withRequest(request, function(data) {
         var found = store.named(data)
         if (found.error) return found.error
-        store.removeNote(found.note.id)
-        return store.answer({ ok: true, id: found.note.id, note: found.note })
+        return store.commit(found.note, null)
       })
     }
 

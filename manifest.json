@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "lfs.relay-notes",
   "name": "Relay Notes",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "linuxfruitsaladai & upstream contributors",
   "license": "MIT",
   "description": "Markdown notes with an Obsidian project dashboard, task filters and optional Google Keep sync.",

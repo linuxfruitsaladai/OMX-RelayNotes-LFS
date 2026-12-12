@@ -25,7 +25,7 @@ printf '%s\\n' "$FAKE_ANSWER"
 exit "\${FAKE_STATUS:-0}"
 `
 
-function sandbox(t, answer = { ok: true, id: "abc12345" }, extra = {}) {
+function sandbox(t, answer = { ok: true, persisted: true, id: "abc12345" }, extra = {}) {
   const dir = mkdtempSync(join(tmpdir(), "relay-notes-cli-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const shell = join(dir, "shell")
@@ -36,7 +36,7 @@ function sandbox(t, answer = { ok: true, id: "abc12345" }, extra = {}) {
   mkdirSync(runtime)
   const env = {
     ...process.env,
-    HOME: dir,
+    HOME: dir, XDG_STATE_HOME: join(dir, "state"),
     XDG_RUNTIME_DIR: runtime,
     OMARCHY_RELAY_NOTES_SHELL: shell,
     OMARCHY_RELAY_NOTES_BIN_DIR: join(dir, "bin"),
@@ -130,15 +130,15 @@ test("a text too long to send is refused", (t) => {
 })
 
 test("edit saves what the editor left, guarded by the edit time", (t) => {
-  const box = sandbox(t, { ok: true, note: { id: "abc12345", body: "old", updated: 42 } })
+  const box = sandbox(t, { ok: true, persisted: true, note: { id: "abc12345", body: "old", updated: 42 } })
   const editor = join(box.dir, "editor")
   writeFileSync(editor, '#!/bin/sh\nprintf "new text" > "$1"\n')
   chmodSync(editor, 0o755)
   const result = spawnSync(CLI, ["edit", "abc"], {
     encoding: "utf8",
-    env: { ...process.env, HOME: box.dir, XDG_RUNTIME_DIR: box.dir, VISUAL: editor,
+    env: { ...process.env, XDG_STATE_HOME: join(box.dir, "state"), HOME: box.dir, XDG_RUNTIME_DIR: box.dir, VISUAL: editor,
       OMARCHY_RELAY_NOTES_SHELL: join(box.dir, "shell"), FAKE_LOG: join(box.dir, "log"),
-      FAKE_ANSWER: JSON.stringify({ ok: true, note: { id: "abc12345", body: "old", updated: 42 } }) }
+      FAKE_ANSWER: JSON.stringify({ ok: true, persisted: true, note: { id: "abc12345", body: "old", updated: 42 } }) }
   })
   assert.equal(result.status, 0, result.stderr)
   assert.deepEqual(box.request().payload, { id: "abc12345", body: "new text", ifUpdated: 42 })
@@ -164,7 +164,7 @@ test("search says when nothing matches, and needs words", (t) => {
 })
 
 test("the commands that name a note send its id", (t) => {
-  const box = sandbox(t, { ok: true, id: "abc12345", note: { body: "# Hi", updated: 1 } })
+  const box = sandbox(t, { ok: true, persisted: true, id: "abc12345", note: { body: "# Hi", updated: 1 } })
   const sent = (...args) => {
     const result = box.run(args)
     assert.equal(result.status, 0, result.stderr)
@@ -185,7 +185,7 @@ test("list keeps a backslash as it is", (t) => {
 })
 
 test("the text of a note is never an argument of the shell client", (t) => {
-  const box = sandbox(t, { ok: true, id: "abc12345", note: { id: "abc12345", body: "old", updated: 42 } })
+  const box = sandbox(t, { ok: true, persisted: true, id: "abc12345", note: { id: "abc12345", body: "old", updated: 42 } })
   assert.equal(box.run(["add", "-"], "secret from a pipe").status, 0)
   assert.equal(box.run(["append", "abc", "-"], "secret appended").status, 0)
   assert.equal(box.run(["set", "abc", "-"], "secret replaced").status, 0)
@@ -193,9 +193,9 @@ test("the text of a note is never an argument of the shell client", (t) => {
   writeFileSync(editor, '#!/bin/sh\necho "secret from the editor" > "$1"\n')
   chmodSync(editor, 0o755)
   const edited = spawnSync(CLI, ["edit", "abc"], {
-    env: { ...process.env, XDG_RUNTIME_DIR: join(box.dir, "run"), OMARCHY_RELAY_NOTES_SHELL: join(box.dir, "shell"),
+    env: { ...process.env, XDG_STATE_HOME: join(box.dir, "state"), XDG_RUNTIME_DIR: join(box.dir, "run"), OMARCHY_RELAY_NOTES_SHELL: join(box.dir, "shell"),
       FAKE_LOG: join(box.dir, "log"), VISUAL: editor,
-      FAKE_ANSWER: JSON.stringify({ ok: true, note: { id: "abc12345", body: "old", updated: 42 } }) },
+      FAKE_ANSWER: JSON.stringify({ ok: true, persisted: true, note: { id: "abc12345", body: "old", updated: 42 } }) },
     encoding: "utf8"
   })
   assert.equal(edited.status, 0, edited.stderr)
@@ -207,7 +207,7 @@ test("the text of a note is never an argument of the shell client", (t) => {
 
 test("a request file is private, and gone when the command ends", (t) => {
   for (const [answer, extra] of [
-    [{ ok: true, id: "abc12345" }, {}],
+    [{ ok: true, persisted: true, id: "abc12345" }, {}],
     [{ ok: false, error: "not-found", message: "no such note" }, {}],
     ["not JSON", {}],
     [{ ok: true }, { FAKE_STATUS: "1" }]
@@ -236,4 +236,18 @@ test("a request folder that is a link is refused", (t) => {
   assert.equal(result.status, 1)
   assert.equal(box.request(), null)
   assert.deepEqual(readdirSync(elsewhere), [])
+})
+
+test("an unconfirmed write keeps the editor copy and fails sync commands", t => {
+  const box = sandbox(t, { ok: true, note: { id: "abc12345", body: "old", updated: 42 } },
+    { VISUAL: "sed -i s/old/recovery/" })
+  const edit = box.run(["edit", "abc"])
+  assert.notEqual(edit.status, 0)
+  const path = edit.stderr.match(/your text is in (.+)/)[1]
+  assert.equal(readFileSync(path, "utf8"), "recovery")
+  for (const method of ["merge-note", "import-note"]) {
+    const result = box.run([method], "{}")
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /did not confirm/)
+  }
 })

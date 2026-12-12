@@ -396,6 +396,15 @@ Code in a rendered note keeps the system monospace font.
 
 ## Your data
 
+CLI and sync mutations wait for the atomic file write to succeed. If a save
+fails, the CLI reports an error and sync leaves the failed note’s last confirmed
+mapping intact. The editor prints the path of the private recovery file under
+`$XDG_STATE_HOME/omarchy-relay-notes/recovery` (default
+`~/.local/state/omarchy-relay-notes/recovery`). Copy any needed text back
+after fixing disk space or permissions. Remove recovered files when finished.
+A missing reply can mean the write succeeded but its confirmation was lost.
+Check the board before retrying an append or add.
+
 Notes are in `$XDG_DATA_HOME/omarchy-relay-notes/notes.json`, which is `~/.local/share/omarchy-relay-notes/notes.json` unless you changed it. The folder is readable by your user only (`0700`) and the file too (`0600`). Both have to be real: if the folder or the file is a symbolic link, the plugin leaves it alone and says so. They are not encrypted, and any program running as your user can read and change notes, either from the file or through the shell's IPC, so do not keep passwords in them.
 
 If the file cannot be read as notes, or is not safely yours, the board says why and leaves it untouched.
@@ -417,7 +426,9 @@ The board is built the first time you open it and kept for the next time, and a 
 
 Run `node --test tests/*.mjs` with Node 22+, Bash and jq. Run
 `python3 -B -m unittest discover -s tests` with the Keep dependency installed.
-Keep tests use an offline account simulation. On Omarchy run
+Keep tests use an offline account simulation.
+Run `bash tests/ipc-storage.sh` as a regular user on Omarchy to check
+save failures and retries in an isolated, offscreen Quickshell session. On Omarchy run
 `omarchy plugin validate "$PWD"` and `bash dev/preview.sh home` to render sample data.
 
 ## 🥗 Also in the bowl

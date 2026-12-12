@@ -49,6 +49,27 @@ class SyncTests(unittest.TestCase):
             self.run_sync(folder)
             self.assertFalse(file.exists())
 
+    def test_failed_merge_keeps_confirmed_state(self):
+        with tempfile.TemporaryDirectory() as root:
+            file = Path(root) / "example.md"
+            file.write_text("original")
+            self.run_sync(sync.Folder(Path(root)))
+            confirmed = json.dumps(self.state)
+            file.write_text("incoming")
+
+            def failed(action, *args, payload=None):
+                if action == "merge-note":
+                    raise OSError("write refused")
+                return self.board(action, *args, payload=payload)
+
+            with patch.object(sync, "board", failed):
+                with self.assertRaisesRegex(OSError, "write refused"):
+                    sync.exchange(sync.Folder(Path(root)), self.state,
+                                  lambda: self.fail("unexpected checkpoint"))
+            self.assertEqual(json.dumps(self.state), confirmed)
+            self.run_sync(sync.Folder(Path(root)))
+            self.assertEqual(self.notes["n0"]["body"], "incoming")
+
     def test_keep_offline(self):
         client = gkeepapi.Keep()
         with patch.object(sync.subprocess, "check_output", return_value="test"), \

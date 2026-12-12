@@ -97,8 +97,17 @@ QtObject {
     // A note that could not be saved, or that would make a file too long to be
     // read again, is not made.
     if (store.storageError !== "" || store.notes.count >= Notes.MAX_NOTES) return null
+    var note = makeNote(wanted)
+    store.notes.insert(note.pinned ? 0 : pinnedTotal(), toRow(note))
+    if (wanted.focus !== false) requestFocus(note.id, "write")
+    changed(note.id)
+    save()
+    return note
+  }
+
+  function makeNote(wanted) {
     var now = Date.now()
-    var note = Notes.normalizeNote({
+    return Notes.normalizeNote({
       id: Notes.uniqueId(function(candidate) { return store.indexOf(candidate) >= 0 }),
       body: wanted.body,
       color: Palette.SLOTS.indexOf(wanted.color) >= 0 ? wanted.color : nextNoteColor(),
@@ -107,11 +116,30 @@ QtObject {
       created: now,
       updated: now
     }, store.noteOptions)
-    store.notes.insert(note.pinned ? 0 : pinnedTotal(), toRow(note))
-    if (wanted.focus !== false) requestFocus(note.id, "write")
-    changed(note.id)
-    save()
-    return note
+  }
+
+  // Stage IPC edits on detached rows. Failed inserts, updates and removals
+  // must never leak into the next list/read, timer flush or sync retry.
+  function commitNote(before, after) {
+    var snapshot = list()
+    var from = before ? indexOf(before.id) : -1
+    if (before && from < 0) return false
+    if (before) snapshot.splice(from, 1)
+    var to = from
+    if (after) {
+      if (!before || before.pinned !== after.pinned)
+        to = after.pinned ? 0 : snapshot.filter(n => n.pinned).length
+      snapshot.splice(to, 0, after)
+    }
+    if (!writeSnapshot(snapshot)) return false
+    if (!before) store.notes.insert(to, toRow(after))
+    else if (!after) store.notes.remove(from)
+    else {
+      store.notes.set(from, toRow(after))
+      if (from !== to) store.notes.move(from, to, 1)
+    }
+    store.revision++
+    return true
   }
 
   function removeNote(id) {
@@ -191,10 +219,8 @@ QtObject {
 
   // ------------------------------------------------------------------ the file
 
-  // Ids with a change not yet handed to a save, and those the save now under
-  // way is carrying. Both win over the file if something else rewrites it.
   property var unsaved: ({})
-  property var saving: ({})
+  property bool writeConfirmed: false
   // The file's text as the notes were last taken from it or put into it, to
   // know our own save when the file watcher reports it.
   property string fileText: ""
@@ -222,16 +248,27 @@ QtObject {
   }
 
   function save() {
+    return writeSnapshot(list())
+  }
+
+  function writeSnapshot(snapshot) {
+    if (!store.loaded || !store.folderReady || store.storageError !== "") return false
+    var next = Notes.serialize(snapshot)
+    if (next !== store.fileText) {
+      // blockWrites delivers saved/saveFailed inside setText. Never infer
+      // success from the absence of an error or from FileView's text cache.
+      store.writeConfirmed = false
+      store.file.setText(next)
+      if (!store.writeConfirmed) {
+        if (!store.saveError) store.saveError = "Write not confirmed"
+        return false
+      }
+      store.fileText = next
+    }
     store.saveDelay.stop()
-    // A file that could not be read is left alone for its owner to repair.
-    if (!store.loaded || store.storageError !== "") return
-    var next = Notes.serialize(list())
-    var carried = store.unsaved
     store.unsaved = ({})
-    if (next === store.fileText) return
-    store.saving = carried
-    store.fileText = next
-    store.file.setText(next)
+    store.saveError = ""
+    return true
   }
 
   // Takes in what the file holds. It is accepted whole or not at all: reading
@@ -245,7 +282,7 @@ QtObject {
         console.warn("relay-notes: " + store.filePath + " is left as it is: " + read.reason)
         return
       }
-      var merged = Notes.merge(read.notes, list(), both(store.saving, store.unsaved))
+      var merged = Notes.merge(read.notes, list(), store.unsaved)
       store.notes.clear()
       merged.forEach(function(note) { store.notes.append(store.toRow(note)) })
       store.fileText = text
@@ -253,7 +290,7 @@ QtObject {
     }
     store.storageError = ""
     store.loaded = true
-    if (Object.keys(store.unsaved).length > 0) saveSoon()
+    if (!store.saveError && Object.keys(store.unsaved).length > 0) saveSoon()
   }
 
   property Timer saveDelay: Timer {
@@ -299,16 +336,11 @@ QtObject {
         store.loaded = true
       }
     }
-    onSaved: {
-      store.saving = ({})
-      store.saveError = ""
-    }
+    onSaved: store.writeConfirmed = true
     onSaveFailed: function(error) {
-      // What this save carried is still only in memory.
-      store.unsaved = store.both(store.saving, store.unsaved)
-      store.saving = ({})
-      store.fileText = ""
       store.saveError = String(error)
+      // Discard FileView's failed text cache so identical retries can write.
+      reload()
       console.warn("relay-notes: could not save " + store.filePath + ": " + error)
     }
   }
