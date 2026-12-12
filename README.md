@@ -1,9 +1,27 @@
-<p align="center"><img src="preview.webp" alt="Relay Notes showing three sample Obsidian projects above a board of Markdown sticky notes" width="100%"></p>
+<p align="center">
+  <img src="assets/relay-banner.png" alt="A peach passes a checked sticky note to a lime racing across a keyboard" width="100%">
+</p>
 
-<h1 align="center">🍑 Relay Notes for Omarchy</h1>
-<p align="center"><b>What’s still on your plate?</b><br>
-See pending Obsidian tasks above your sticky notes, right from the bar.<br>
-<sub>Part of the <a href="https://github.com/linuxfruitsaladai/OMX-Base-theme">Linux Fruit Salad</a> family · Quattro · MIT · <code>lfs.relay-notes</code></sub></p>
+<h1 align="center">🥗🍑 OMX-RelayNotes-LFS</h1>
+<p align="center">
+  <b>You wrote it down. The lime has it now.</b><br>
+  Markdown sticky notes and unfinished Obsidian tasks, one click from your Omarchy bar.<br>
+  <sub>Quattro · <code>lfs.relay-notes</code> · MIT · freshly tossed by <b>LinuxFruitSalad-HAZK</b></sub>
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> · <a href="#showcase">Watch the relay</a> · <a href="SETUP.md">Connect a vault</a> · <a href="#key-bindings">Keys</a> · <a href="SECURITY.md">Privacy</a> · <a href="#remove">Remove</a>
+</p>
+
+### 🧪 What's in the fruit bowl?
+
+```toml
+# Today's tasting menu
+peach = "A stack of sticky notes with real Markdown checkboxes"
+lime  = "A project runner carrying your next two unfinished tasks"
+plum  = "Obsidian vault on disk, no login required"
+jam   = "Whatever you were doing before you opened 47 tabs"
+```
 
 ## Install
 
@@ -31,6 +49,51 @@ the connected vault. Editing a task opens its source in Obsidian. The
 separate Markdown sync folder exchanges whole notes on request or by timer.
 Google Keep is optional and unofficial. Read [what gets uploaded](#optional-google-keep)
 before enabling it.
+
+## Showcase
+
+### 🍊 The midnight marmalade incident
+
+Three boxes ticked, four to go, and the labels still aren’t printed. Click
+**Midnight marmalade** to see what’s left. Switch between **Pending**, **Done**
+and **All**. **Open in Obsidian** takes you straight to the source note.
+
+![Sample board opens Midnight marmalade, cycles through its task filters and switches to Orchard map](assets/project-relay.gif)
+
+<details>
+<summary>Prefer stills? Open the board and project views</summary>
+
+![Home with project cards above the sticky notes](preview.webp)
+![Midnight marmalade showing four pending tasks](assets/projects.webp)
+
+</details>
+
+### 🍋‍🟩 Find the lime. 🎨 Change the lighting.
+
+<table>
+<tr>
+<td width="50%"><img src="assets/find-the-lime.gif" alt="Typing lime filters eight sticky notes down to three matches"></td>
+<td width="50%"><img src="assets/fruit-punch.gif" alt="The same board in Pastel, Paper, Vivid and Dusk palettes"></td>
+</tr>
+<tr>
+<td><b>Lost in the produce aisle?</b> Press <kbd>/</kbd> and type <code>lime</code>. Eight notes become three. The lime has an alibi.</td>
+<td><b>Four servings of the same board.</b> Choose Pastel, Paper, Vivid or Dusk in Settings. Your notes keep their words.</td>
+</tr>
+</table>
+
+### 🥝 Pocket tour
+
+<table>
+<tr>
+<td width="36%" rowspan="2"><img src="assets/compact.webp" alt="Narrow project view with the project strip above the tasks"><br><b>Small screen?</b> Projects slide into a row above your tasks.</td>
+<td width="64%"><img src="assets/write.webp" alt="Editing Markdown source on a yellow note"><br><b>Write it down.</b> Middle-click the bar icon to catch a thought before it escapes.</td>
+</tr>
+<tr>
+<td><img src="assets/help.webp" alt="Keyboard shortcut sheet over the board"><br><b>Forget the shortcut?</b> Press <kbd>?</kbd> for the cheat sheet.</td>
+</tr>
+</table>
+
+The demos use sample notes and staged UI states. Your vault stays out of the photos.
 
 ## Remove
 
@@ -298,6 +361,8 @@ Click elsewhere and it is rendered, with boxes you can tick. Raw HTML and images
 
 ## Settings
 
+![Settings with a live sample note, palette options and integration controls](assets/style.webp)
+
 Press the settings button on the board, or `CTRL + SPACE` then `s`. A sample note shows each change as you make it:
 
 - **Colors:** the Pastel, Paper, Vivid and Dusk palettes, your own background and text color for any of the eight note colors, the color new notes get, or one color for all.
@@ -354,6 +419,12 @@ Run `node --test tests/*.mjs` with Node 22+, Bash and jq. Run
 `python3 -B -m unittest discover -s tests` with the Keep dependency installed.
 Keep tests use an offline account simulation. On Omarchy run
 `omarchy plugin validate "$PWD"` and `bash dev/preview.sh home` to render sample data.
+
+## 🥗 Also in the bowl
+
+[GitHUD](https://github.com/linuxfruitsaladai/OMX-GitHUD-LFS) watches the repo.
+[Network SF](https://github.com/linuxfruitsaladai/OMX-NetworkSF-LFS) finds out who ate the bandwidth.
+[LockScreen](https://github.com/linuxfruitsaladai/OMX-LockScreen-LFS) guards the leftovers.
 
 ## License and credits
 

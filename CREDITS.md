@@ -12,3 +12,7 @@ The preview was rendered from synthetic data using the included preview tools.
 [Omarchy](https://github.com/basecamp/omarchy) and Quickshell provide the host.
 The optional [gkeepapi](https://github.com/kiwiz/gkeepapi) dependency is installed
 separately. This project is independent of Google and Obsidian.
+
+The peach-and-lime relay banner is original AI-generated artwork created for
+this repository. The GIFs combine offscreen Quickshell renders with fictional
+orchard projects and notes. No personal vault or Google account was used.
