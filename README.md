@@ -115,6 +115,8 @@ Removal keeps notes, vault files, settings and sync history. See
 
 ## Obsidian projects
 
+**Give your project a cover.** Embed `![[Cover.png]]` beside the note or use `![Sketch](Attachments/Sketch.png)` from the vault root. The first local PNG appears on the home card. Open the project and use the image arrows to browse the rest. For images in another folder, include the folder path.
+
 The opening page shows project cards above sticky notes. Each previews up to two pending tasks. Click a card to open its full task list. Use the arrows for more projects. Searching sticky notes temporarily hides the cards.
 
 Choose **Projects** or press **P** on the board. Each Markdown file in the
@@ -260,6 +262,8 @@ An id can be shortened to any start of it that only one note has. `list` gives t
 The command hands a note's text to the shell in a file in `$XDG_RUNTIME_DIR` that only you can read, never as an argument of another process. Text you type as an argument of the command itself can be seen by other programs while it runs, so pipe anything private.
 
 ## Using the board
+
+Using Barcraft? Click the Relay Notes widget to open the same board on that screen. The background service keeps a single copy of your notes.
 
 | Action | How |
 | --- | --- |

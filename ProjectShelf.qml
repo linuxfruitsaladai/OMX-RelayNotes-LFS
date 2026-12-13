@@ -14,7 +14,10 @@ Item {
   function number(n) { return Commons.I18n.formatNumber(n) }
   onPagesChanged: page = 0
   onVisibleChanged: if (!visible) page = 0
-  height: visible ? Style.space(204) : 0
+  readonly property var shown: projects.slice(page * columns, (page + 1) * columns)
+  readonly property real cover: shown.some(p => p.images?.length) ?
+    Math.min(Style.space(142), ((width - (columns - 1)*gap)/columns - Style.space(24))/3) : 0
+  height: visible ? Style.space(204) + cover : 0
 
   component Caption: Text {
     textFormat: Text.PlainText
@@ -62,7 +65,7 @@ Item {
     y: Style.space(38)
     spacing: shelf.gap
     Repeater {
-      model: shelf.projects.slice(shelf.page * shelf.columns, (shelf.page + 1) * shelf.columns)
+      model: shelf.shown
       Rectangle {
         id: card
         required property var modelData
@@ -70,23 +73,34 @@ Item {
         readonly property int total: modelData.tasks.length
         readonly property int pad: Style.space(18)
         width: Math.floor((shelf.width - (shelf.columns - 1) * shelf.gap) / shelf.columns)
-        height: Style.space(146)
+        height: Style.space(146) + shelf.cover
         radius: Style.space(16)
         color: Commons.Color.popups.background
         border.color: Qt.alpha(shelf.accent, hit.containsMouse ? 0.85 : 0.26)
         Behavior on border.color { ColorAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+        Image {
+          x: Style.space(12)
+          y: x
+          width: parent.width - 2*x
+          height: shelf.cover
+          asynchronous: true
+          cache: false
+          sourceSize: Qt.size(1000, 500)
+          fillMode: Image.PreserveAspectFit
+          source: card.modelData.images?.[0] || ""
+        }
         Caption {
           id: count
           anchors.right: parent.right
           anchors.rightMargin: card.pad
-          y: Style.space(20)
+          y: shelf.cover + Style.space(20)
           text: shelf.host.strings.t("projects.pending") + "  " + shelf.number(card.modelData.pending)
           color: shelf.accent
           font.weight: Font.DemiBold
         }
         Caption {
           x: card.pad
-          y: Style.space(16)
+          y: shelf.cover + Style.space(16)
           width: count.x - x - Style.space(8)
           text: card.modelData.title
           font.pixelSize: Style.space(19)
@@ -94,7 +108,7 @@ Item {
         }
         Column {
           x: card.pad
-          y: Style.space(52)
+          y: shelf.cover + Style.space(52)
           width: parent.width - 2*x
           spacing: Style.space(8)
           Repeater {
@@ -114,7 +128,7 @@ Item {
         }
         Rectangle {
           x: card.pad
-          y: Style.space(122)
+          y: shelf.cover + Style.space(122)
           width: parent.width - 2*x
           height: Style.space(5)
           radius: height/2

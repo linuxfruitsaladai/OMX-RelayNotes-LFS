@@ -1,4 +1,6 @@
 import QtQuick
+import "./bridge"
+import "./lib/Settings.mjs" as Settings
 import Quickshell
 import Quickshell.Io
 import qs.Commons
@@ -25,7 +27,42 @@ Store {
   // plugin's own panel and nothing else.
   property var shell: null
 
-  readonly property string version: "1.1.1"
+  // Replacement bars cannot obtain a service reference. Handle their
+  // commands here so the panel still uses this single writer.
+  property Connections controls: Connections {
+    target: BoardControls
+    function onRequested(action, screenName) {
+      if (!panelLoader.item && action === "close") return
+      if (!panelLoader.item) {
+        panelLoader.setSource(Qt.resolvedUrl("ServicePanel.qml"), {serviceRoot: store})
+        panelLoader.active = true
+      }
+      var fallback = panelLoader.item
+      if (!fallback) return
+      if (action === "close" || (action === "toggle" && fallback.opened)) {
+        fallback.close()
+        return
+      }
+      var layout = store.shell?.barConfig?.layout || {}
+      var entries = [].concat(layout.left || [], layout.center || [], layout.right || [])
+      store.settings = Settings.normalize(entries.find(e => e.id === store.moduleId) || {})
+      fallback.targetScreen = Quickshell.screens.find(s => s.name === screenName) || Quickshell.screens[0]
+      if (action === "new")
+        store.addNote({body: "", color: store.settings.defaultColor, focus: true})
+      fallback.open()
+    }
+  }
+  property Binding countBinding: Binding {
+    target: BoardControls
+    property: "count"
+    value: store.notes.count
+  }
+  property Loader servicePanel: Loader {
+    id: panelLoader
+    active: false
+  }
+
+  readonly property string version: "1.2.0"
 
   function answer(value) { return JSON.stringify(value) }
   function refuse(error, message) { return JSON.stringify({ ok: false, error: error, message: message }) }

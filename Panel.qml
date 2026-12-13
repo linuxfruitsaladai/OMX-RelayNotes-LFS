@@ -18,6 +18,7 @@ Panel {
   id: root
   manageIpc: false
 
+  property var targetScreen: null
   property var anchorItem: null
   property var hostWidget: null
   property var store: null
@@ -66,7 +67,7 @@ Panel {
 
   PanelWindow {
     id: window
-    screen: root.anchorItem && root.anchorItem.QsWindow.window ? root.anchorItem.QsWindow.window.screen : null
+    screen: root.anchorItem && root.anchorItem.QsWindow.window ? root.anchorItem.QsWindow.window.screen : root.targetScreen
     visible: root.opened || scene.opacity > 0
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore

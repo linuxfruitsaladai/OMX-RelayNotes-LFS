@@ -26,6 +26,8 @@ handling and packaged files. This is a targeted review, not certification.
 
 ## Remaining risks
 
+Project previews check local PNG headers and skip remote URLs, hidden paths, symlinks and multiply linked files. Limits are 12 MiB, 8192 pixels per side and 16 million pixels total. Qt reopens the path for display, so use trusted vaults. The preview feature does not upload images.
+
 Omarchy plugins run with desktop user privileges. The system trusts the
 local account, plugin files, vault registration, config and installed URI
 handler. Filesystem checks do not defend against a malicious process racing

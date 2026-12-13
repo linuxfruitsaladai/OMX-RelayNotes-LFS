@@ -190,21 +190,46 @@ Rectangle {
       chosen: true
       onClicked: root.openNote()
     }
+    readonly property var images: current.images || []
+    property int picture: 0
+    onImagesChanged: picture = 0
+    Image {
+      id: banner
+      y: Style.space(64)
+      anchors.horizontalCenter: parent.horizontalCenter
+      width: parent.width - (detail.images.length > 1 ? Style.space(110) : 0)
+      height: detail.images.length ? Math.max(0, Math.min(width/3, detail.height - Style.space(320), Style.space(200))) : 0
+      source: detail.images[detail.picture] || ""
+      asynchronous: true
+      cache: false
+      sourceSize: Qt.size(1600, 900)
+      fillMode: Image.PreserveAspectFit
+    }
+    Repeater {
+      model: detail.images.length > 1 && banner.height > 0 ? [-1,1] : []
+      Action {
+        required property int modelData
+        y: banner.y + (banner.height-height)/2
+        x: modelData < 0 ? 0 : detail.width - width
+        label: modelData < 0 ? "←" : "→"
+        onClicked: detail.picture = (detail.picture + modelData + detail.images.length) % detail.images.length
+      }
+    }
     Label {
-      y: Style.space(75)
+      y: banner.height + Style.space(75)
       color: root.muted
       text: root.trKey("progress").arg(root.number(detail.done)).arg(root.number(detail.total))
       font.pixelSize: Style.space(14)
     }
     Label {
       anchors.right: parent.right
-      y: Style.space(75)
+      y: banner.height + Style.space(75)
       color: root.accent
       text: detail.total ? root.number(Math.round(100 * detail.done/detail.total)) + "%" : ""
       font.weight: Font.Bold
     }
     Rectangle {
-      y: Style.space(105)
+      y: banner.height + Style.space(105)
       height: Style.space(7)
       width: parent.width
       color: Qt.alpha(root.ink, 0.09)
@@ -218,7 +243,7 @@ Rectangle {
       }
     }
     Row {
-      y: Style.space(136)
+      y: banner.height + Style.space(136)
       spacing: Style.space(6)
       Repeater {
         model: ["pending", "done", "all"]
@@ -233,7 +258,7 @@ Rectangle {
     }
     ListView {
       id: tasks
-      y: Style.space(188)
+      y: banner.height + Style.space(188)
       width: parent.width
       height: Math.max(0,parent.height - y)
       clip: true

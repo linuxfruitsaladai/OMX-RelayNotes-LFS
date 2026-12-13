@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import "./bridge"
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -19,7 +21,7 @@ BarWidget {
     ? bar.shell.serviceFor(moduleName) : null
   // The widget's shell.json entry, with every setting filled in.
   readonly property var cfg: Settings.normalize(settings)
-  readonly property int count: store ? store.notes.count : 0
+  readonly property int count: store ? store.notes.count : BoardControls.count
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -47,16 +49,20 @@ BarWidget {
   }
 
   // ---- the contract shell.summon/hide/toggle and the bar rely on
-  readonly property bool opened: panel.opened
+  readonly property bool opened: store ? panel.opened : BoardControls.opened
   readonly property bool popoutSwitchClosing: panel.popoutSwitchClosing
 
-  function open() { panel.open() }
-  function close() { panel.close() }
-  function toggle() { panel.toggle() }
-  function closeForPopoutSwitch() { panel.closeForPopoutSwitch() }
+  function request(action) {
+    var window = button.QsWindow.window
+    BoardControls.requested(action, window && window.screen ? window.screen.name : "")
+  }
+  function open() { if (store) panel.open(); else request("open") }
+  function close() { if (store) panel.close(); else request("close") }
+  function toggle() { if (store) panel.toggle(); else request("toggle") }
+  function closeForPopoutSwitch() { if (store) panel.closeForPopoutSwitch(); else close() }
 
   function newNote() {
-    if (!store) return
+    if (!store) { request("new"); return }
     store.addNote({ body: "", color: cfg.defaultColor, focus: true })
     open()
   }

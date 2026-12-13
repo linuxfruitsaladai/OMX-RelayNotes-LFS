@@ -3,17 +3,54 @@ import json
 import os
 import re
 import stat
+import struct
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 TASK = re.compile(r"^\s*(?:[-+*]|\d+[.)])\s+\[([ xX])\]\s+(.+)")
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 LINK = re.compile(r"\[([^\]]{1,250})\]\([^)]*\)")
 
 
+EMBED = re.compile(
+    r"!\[\[([^\]\n|]+?\.png)(?:\|[^\]\n]*)?\]\]|"
+    r"!\[[^\]\n]*\]\(<?([^>\n]+?\.png)>?\)", re.I)
+
+
+def local_png(vault, note, target):
+    """Resolve local embeds without giving QML arbitrary URLs or linked files."""
+    if len(target) > 900:
+        return None
+    name = unquote(target)
+    if not name.isprintable() or ":" in name or name.startswith("/") or "\\" in name:
+        return None
+    for base in (note.parent, vault):
+        path = Path(os.path.normpath(base / name))
+        if not path.is_relative_to(vault) or any(
+                part.startswith(".") for part in path.relative_to(vault).parts):
+            continue
+        try:
+            if path.resolve(strict=True) != path:
+                continue
+            with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+                info = os.fstat(f.fileno())
+                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 12582912:
+                    continue
+                header = f.read(24)
+            if len(header) != 24 or header[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR":
+                continue
+            w, h = struct.unpack(">II", header[16:])
+            if 0 < w <= 8192 and 0 < h <= 8192 and w*h <= 16000000:
+                return path.as_uri()
+        except (OSError, RuntimeError):
+            continue
+    return None
+
+
 def parse(text, path):
     title, status, section, fence = "", "", "", ""
     tasks = []
+    embeds = []
     front = text.startswith("---\n")
     for i, line in enumerate(text.splitlines()):
         if front:
@@ -35,7 +72,12 @@ def parse(text, path):
         elif task := TASK.match(line):
             label = LINK.sub(r"\1", task[2][:600])
             tasks.append(dict(done=task[1] != " ", label=label[:320], section=section))
-    return dict(title=(title or path.stem)[:100], status=status, tasks=tasks,
+        if not fence and len(embeds) < 16 and "![" in line:
+            for match in EMBED.finditer(line[:2048]):
+                embeds.append(match[1] or match[2])
+                if len(embeds) >= 16:
+                    break
+    return dict(embeds=embeds, title=(title or path.stem)[:100], status=status, tasks=tasks,
                 pending=sum(not t["done"] for t in tasks))
 
 
@@ -66,6 +108,12 @@ def scan(vault, vault_id):
             if len(data) > 524288 or len(result) >= 200:
                 raise ValueError()
             item = parse(data.decode("utf-8-sig").replace("\r\n", "\n"), path)
+            images = []
+            for target in item.pop("embeds"):
+                uri = local_png(vault, path, target)
+                if uri and uri not in images:
+                    images.append(uri)
+            item["images"] = images
             item.update(group=str(rel.parent), uri="obsidian://open?vault=" + quote(vault_id, safe="")
                         + "&file=" + quote(str(rel), safe=""))
             result.append(item)

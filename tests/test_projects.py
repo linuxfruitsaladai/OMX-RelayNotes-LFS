@@ -60,3 +60,21 @@ class ProjectTests(unittest.TestCase):
         project, = self.scan()
         self.assertEqual(project["title"], "Roadmap")
         self.assertEqual(project["pending"], 0)
+
+    def test_png_embeds(self):
+        import base64
+        png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+        cover = self.root / "Cover art.png"
+        cover.write_bytes(png)
+        extra = self.vault / "More.png"
+        extra.write_bytes(png)
+        (self.root / "other.png").write_bytes(png)
+        (self.root / "fake.png").write_text("not a PNG")
+        (self.root / "linked.png").symlink_to(cover)
+        note = self.root / "Post.md"
+        note.write_text("![[Cover art.png|400]]\n![again](Cover%20art.png)\n"
+                        "![more](../More.png)\n![[missing.png]]\n![[fake.png]]\n"
+                        "```\n![[other.png]]\n```\n![[linked.png]]\n")
+        self.assertEqual(self.scan()[0]["images"], [cover.as_uri(), extra.as_uri()])
+        for bad in ("linked.png", "https://example.org/a.png", "../../escape.png", "file:///tmp/a.png"):
+            self.assertIsNone(projects.local_png(self.vault, note, bad))
