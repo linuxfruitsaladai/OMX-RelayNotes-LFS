@@ -55,16 +55,16 @@ before enabling it.
 ### 🍊 The midnight marmalade incident
 
 Three boxes ticked, four to go, and the labels still aren’t printed. Click
-**Midnight marmalade** to see what’s left. Switch between **Pending**, **Done**
+**Midnight marmalade** to see what’s left. Use the arrows beside the jar to flip through the PNGs embedded in the project note. Switch between **Pending**, **Done**
 and **All**. **Open in Obsidian** takes you straight to the source note.
 
-![Sample board opens Midnight marmalade, cycles through its task filters and switches to Orchard map](assets/project-relay.gif)
+![Board opens Midnight marmalade, flips through its PNG gallery, cycles through its task filters and switches to Orchard map](assets/project-relay.gif)
 
 <details>
 <summary>Prefer stills? Open the board and project views</summary>
 
-![Home with project cards above the sticky notes](preview.webp)
-![Midnight marmalade showing four pending tasks](assets/projects.webp)
+![Home with pixel-art covers of a marmalade jar, a lime and a peach above the sticky notes](preview.webp)
+![Midnight marmalade with gallery arrows and the pending task list](assets/projects.webp)
 
 </details>
 
